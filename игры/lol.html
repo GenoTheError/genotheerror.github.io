@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ЛЕВИАФАН · генератор строк</title>
+<style>
+:root{--bg:#07070c;--fg:#dfe7ff;--dim:#6b7390;--card:#0e1120;--bd:#1c2340}
+*{box-sizing:border-box}
+body{margin:0;padding:24px 16px 60px;background:radial-gradient(1200px 600px at 50% -10%,#141c3a 0%,var(--bg) 62%);color:var(--fg);font:14px/1.45 ui-monospace,SFMono-Regular,Consolas,monospace}
+h1{font-size:14px;letter-spacing:.34em;text-transform:uppercase;color:var(--dim);font-weight:500;text-align:center;margin:0 0 6px}
+.sub{text-align:center;color:var(--dim);font-size:11px;margin-bottom:22px}
+.bar{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:14px}
+button{cursor:pointer;font:inherit;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:11px 18px;transition:.18s}
+button:hover{border-color:#3ff0ff;box-shadow:0 0 20px -8px #3ff0ff}
+#go{background:linear-gradient(135deg,#1a2a6c,#3f1b6b);border:1px solid #4658ff;letter-spacing:.2em;text-transform:uppercase;padding:17px 38px;font-size:13px;box-shadow:0 0 38px -12px #5a6cff}
+#go:hover{border-color:#3ff0ff;box-shadow:0 0 60px -10px #3ff0ff}
+#meta{text-align:center;color:var(--dim);font-size:10.5px;letter-spacing:.08em;margin-bottom:16px;word-break:break-all}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:8px;max-width:1500px;margin:0 auto}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:9px;padding:8px 10px;overflow:hidden;border-left:2px solid var(--cc,#3ff0ff)}
+.k{font-size:9px;letter-spacing:.15em;text-transform:uppercase;color:var(--dim);margin-bottom:3px}
+.v{font-size:12.5px;color:var(--cc,#3ff0ff);word-break:break-all}
+#raw{max-width:1500px;margin:20px auto 0;padding:12px 14px;border:1px dashed var(--bd);border-radius:10px;font-size:11.5px;color:#9fb0d0;word-break:break-all;background:#0a0c17;line-height:1.7}
+</style>
+</head>
+<body>
+<h1>ЛЕВИАФАН</h1>
+<div class="sub">генератор случайных строк · 10^(8.04 × 10⁷) вариантов</div>
+<div class="bar">
+  <button id="go">сгенерировать</button>
+  <button id="cp">копировать</button>
+  <button id="dl">скачать .txt</button>
+</div>
+<div id="meta"></div>
+<div id="grid"></div>
+<div id="raw"></div>
+<script>
+const R=n=>Math.floor(Math.random()*n),P=a=>a[R(a.length)],pad=(n,w)=>String(n).padStart(w,'0'),
+rg=(m,d)=>(Math.random()*m).toFixed(d),dg=n=>Array.from({length:n},()=>R(10)).join(''),
+hex=n=>Array.from({length:n},()=>'0123456789ABCDEF'[R(16)]).join(''),
+L3=s=>{const a=[...s];return P(a)+P(a)+P(a)};
+const SIGNS=['+','×','÷','=','/','_','\u003c','>','[',']','!','@','#','₽','$','%','^','&','*','(',')','~','-','"',':',';','?','{','}','°','№'];
+const ER=[[0x1F300,0x1F5FF],[0x1F600,0x1F64F],[0x1F680,0x1F6FF],[0x1F900,0x1F9FF],[0x2600,0x26FF],[0x2700,0x27BF]];
+const emoji=()=>{const r=P(ER);return String.fromCodePoint(r[0]+R(r[1]-r[0]+1))};
+const BROW=['','>','\u003c'],EYES=[':',';','=','X'],TEAR=['',"'"],NOSE=['','-'],
+MOUTH=[')',']','(','[','\u003c','*','O','D','/','3','P','>'];
+const tsmile=()=>P(BROW)+P(EYES)+P(TEAR)+P(NOSE)+P(MOUTH);
+const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const note=()=>'\u003c'+P(NN)+(1+R(9))+'>';
+const EN='ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+RU='АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+const MORSE=['.-','-...','.--','--.','-..','.','.','...-','--..','..','.---','-.-','.-..','--','-.','---','.--.','.-.','...','-','..-','..-.','....','-.-.','---.','----','--.-','--.--','-.--','-..-','..-..','..--','.-.-'];
+const BR=[['(',')'],['[',']'],['\u003c','>'],['{','}'],['|','|']];
+const ADJ=['безумный','свежий','сожжённый','мокрый','сухой','горький','пустой','ржавый','липкий','звонкий','тусклый','дикий','тёплый','чёрствый','пыльный','кривой','тихий','резкий','вязкий','яркий','душный','стылый','хрупкий','жадный'];
+const EL=['H-1','He-4','Li-7','C-12','N-14','O-16','Na-23','Mg-24','Al-27','Si-28','P-31','S-32','Cl-35','K-39','Ca-40','Fe-56','Cu-63','Zn-64','Ag-107','Au-197','U-238','Pu-239'];
+const CMP=['H2O','CO2','NaCl','CH4','C2H5OH','H2SO4','NH3','C6H6','CaCO3','SiO2','Fe2O3','C12H22O11','KMnO4','CuSO4','HNO3','NaOH','C8H18','SF6','O3','P4O10'];
+const SPEC=['Homo sapiens','Canis lupus','Felis catus','Panthera leo','Ursus arctos','Vulpes vulpes','Corvus corax','Bos taurus','Equus caballus','Gallus gallus','Apis mellifera','Escherichia coli','Gorilla gorilla','Draco volans'];
+const CUR=['USD','EUR','RUB','JPY','GBP','CNY','CHF','CAD','AUD','SEK','PLN','TRY','INR','BRL','ZAR','KRW','UAH','KZT'];
+const SUR=['Иванов','Петров','Сидоров','Нулев','Смирнов','Кузнецов','Волков','Зайцев','Орлов','Медведев'],
+NAM=['Иван','Пётр','Сидор','Ноль','Алексей','Дмитрий','Сергей','Олег','Никита','Артём'],
+PAT=['Иванович','Петрович','Сидорович','Нулевич','Алексеевич','Дмитриевич','Сергеевич','Олегович','Никитич','Артёмович'];
+const CITY=['Москва','Санкт-Петербург','Абаза','Казань','Новосибирск','Екатеринбург','Токио','Осло','Каир','Лима','Рига','Тбилиси','Уфа','Омск','Сочи','Пермь'];
+const CTR=['Россия','Австралия','Бразилия','Канада','Египет','Япония','Норвегия','Индия','Мексика','Кения','Перу','Польша','Вьетнам','Исландия','Чили','Танзания'];
+const LANG=['русский','английский','аари','японский','немецкий','французский','суахили','хинди','арабский','иврит','финский','турецкий','корейский','венгерский','чешский','тайский'];
+const STR=['ул. Нулевая','ул. Ленина','ул. Мира','ул. Гагарина','ул. Советская','ул. Лесная','ул. Садовая','ул. Заречная','ул. Полевая','ул. Космонавтов','Тверская ул.','Невский пр.','ул. Пушкина','ул. Строителей','ул. Молодёжная'];
+const CAR=['LADA 2101','LADA Vesta','ВАЗ-2107','УАЗ-469','ГАЗ-24','Москвич-412','ЗАЗ-968','КАМАЗ-5320','Волга-3110','Нива-2121'];
+const LTR=['А','В','Е','К','М','Н','О','Р','С','Т','У','Х'];
+const FILE=['C:\\null.txt','C:\\temp\\a.bin','D:\\docs\\report.doc','C:\\music\\track.mp3','E:\\photo\\img.raw','C:\\log\\app.log','C:\\data\\db.sqlite','C:\\games\\save.sav'];
+const SIZE=['XXS','XS','S','M','L','XL','XXL'];
+const ZOD=['Овен','Телец','Близнецы','Рак','Лев','Дева','Весы','Скорпион','Стрелец','Козерог','Водолей','Рыбы'];
+const MOON=['новолуние','растущий серп','первая четверть','растущая луна','полнолуние','убывающая луна','последняя четверть','убывающий серп'];
+const DAY=['понедельник','вторник','среда','четверг','пятница','суббота','воскресенье'];
+const WIND=['штиль','С','СВ','В','ЮВ','Ю','ЮЗ','З','СЗ'];
+const VINCH='ABCDEFGHJKLMNPRSTUVWXYZ0123456789';
+const CC=['#3ff0ff','#ff3fd0','#7dff9b','#ffd166','#a78bfa','#ff8f5e'];
+
+function luhn(d){let s=0;for(let i=0;i<d.length;i++){let x=+d[d.length-1-i]*(i%2===0?2:1);s+=x>9?x-9:x}return (10-s%10)%10}
+function ean(d){let s=0;for(let i=0;i<12;i++)s+=+d[i]*(i%2?3:1);return (10-s%10)%10}
+
+let lastRaw='';
+function generate(){
+ const num='#'+pad(1+R(9999),4), sign=P(SIGNS), sm=emoji(), tsm=tsmile(), nt=note(),
+       en=L3(EN), ru=L3(RU), br=P(BR), trip=br[0]+R(10)+','+R(10)+','+R(10)+br[1],
+       pct=R(101), col=[R(256),R(256),R(256)];
+ let cp; do{cp=R(0x110000)}while(cp>=0xD800&&cp<=0xDFFF);
+ const uni='U+'+pad(cp.toString(16).toUpperCase(),4),
+       tm=pad(R(24),2)+':'+pad(R(60),2)+':'+pad(R(60),2);
+ let bits='',ones=0; for(let i=0;i<8;i++){const b=R(2);bits+=b;ones+=b}
+ const adj=P(ADJ), mor=P(MORSE), yN=ones%2===0?'ДА':'НЕТ', yT=pct%2===0?'ПРАВДА':'ЛОЖЬ';
+
+ const C=[['НОМЕР',num],['ЗНАК',sign],['СМАЙЛИК',sm],['ТЕКСТ.СМАЙЛ',tsm],['НОТА',nt],
+   ['AAA',en],['ААА',ru],['ТРОЙКА',trip],['ПРОЦЕНТ',pct+'%'],['RGB','[RGB('+col+')]'],
+   ['ЮНИКОД',uni],['ВРЕМЯ','['+tm+']'],['БАЙТ',bits],['ПРИЛАГАТЕЛЬНОЕ',adj],['МОРЗЕ',mor],
+   ['ДА/НЕТ',yN],['ПРАВДА/ЛОЖЬ',yT]];
+ const rawCore=[num,sign,sm,tsm,nt,en,ru,trip,pct+'%','[RGB('+col+')]',uni,'['+tm+']',bits,adj,mor,yN,yT].join(' ');
+
+ const B=[], add=(k,v)=>B.push([k,v]);
+ add('ЭЛЕМЕНТ',P(EL));
+ add('ТЕЛЕФОН','+7('+dg(3)+')'+dg(3)+'-'+dg(2)+'-'+dg(2));
+ add('КООРДИНАТЫ','['+(Math.random()*180-90).toFixed(6)+'°, '+(Math.random()*360-180).toFixed(6)+'°, '+(Math.random()*20000-11000).toFixed(2)+'м]');
+ add('ЗВЕЗДА','HIP '+R(118219));
+ add('СОЕДИНЕНИЕ',P(CMP));
+ add('ВИД',P(SPEC));
+ add('ВАЛЮТА',P(CUR)+'/'+rg(100,4));
+ add('ФИО',P(SUR)+' '+P(NAM)+' '+P(PAT));
+ add('IP',[R(256),R(256),R(256),R(256)].join('.'));
+ add('MAC',hex(2)+':'+hex(2)+':'+hex(2)+':'+hex(2)+':'+hex(2)+':'+hex(2));
+ add('ИНДЕКС',dg(6));
+ add('ПАСПОРТ',dg(2)+' '+dg(2)+' '+dg(6));
+ add('ДАТА',pad(1+R(9999),4)+'-'+pad(1+R(12),2)+'-'+pad(1+R(28),2));
+ const c15=dg(15); add('КАРТА',(c15+luhn(c15)).replace(/(.{4})/g,'$1 ').trim());
+ add('АВТО',P(CAR)+' '+P(LTR)+pad(R(1000),3)+P(LTR)+pad(R(100),2));
+ add('АДРЕС',P(STR)+', д. '+(1+R(200))+', кв. '+(1+R(500)));
+ add('ФАЙЛ',P(FILE));
+ add('ЦВЕТ','#'+hex(6));
+ add('РАЗМЕР',P(SIZE));
+ add('СЕРИЙНИК','SN:'+hex(5));
+ add('T',rg(1e5,2)+'K'); add('P',rg(1e8,2)+'Па'); add('m',rg(1e12,2)+'кг'); add('g',rg(1e3,2)+'м/с²');
+ add('v',rg(3e8,2)+'м/с'); add('f',rg(1e12,2)+'Гц'); add('E',rg(1e15,2)+'Дж'); add('УГОЛ',rg(360,2)+'°');
+ add('ЗАРЯД',rg(1e10,2)+'Кл'); add('B',rg(1e8,2)+'Тл'); add('η',rg(1e8,2)+'Па·с'); add('S',rg(1e10,2)+'Дж/К');
+ add('Z',rg(1e8,2)+'Ом'); add('ρ',rg(1e10,2)+'кг/м³');
+ const qn=1+R(7), ql=R(qn), qm=-ql+R(2*ql+1);
+ add('КВАНТОВЫЕ','n='+qn+' l='+ql+' m='+qm+' s='+P(['+½','-½']));
+ add('МАНДЕЛЬБРОТ',(Math.random()*4-2).toFixed(6)+(Math.random()<.5?'+':'-')+(Math.random()*4).toFixed(6)+'i');
+ add('t½',rg(1e8,2)+'с'); add('z',rg(1000,3)); add('L',rg(1e12,2)+'Вт'); add('АЛЬБЕДО',Math.random().toFixed(3));
+ add('ФОТО',hex(24)+'… (33 177 600 пикс., 7680×4320)');
+ add('КНИГА',Array.from({length:40},()=>P([...RU+' '])).join('')+'… (540 000 знаков)');
+ add('QR',hex(20)+'… (2953 байта)');
+ add('VIN',Array.from({length:17},()=>P(VINCH)).join(''));
+ add('IMEI',dg(15)); add('ОГРН',dg(13)); add('ИНН',dg(12));
+ const i12=dg(12); add('ISBN-13',i12.slice(0,3)+'-'+i12[3]+'-'+i12.slice(4,7)+'-'+i12.slice(7,12)+'-'+ean(i12));
+ const e12=dg(12); add('EAN-13',e12+ean(e12));
+ add('ПОГОДА',(Math.random()*120-60).toFixed(1)+'°C, '+(850+R(250))+'гПа, '+P(WIND)+' '+R(15)+'м/с, '+R(101)+'%');
+ add('СНИЛС',dg(11)); add('ЯЗЫК',P(LANG)); add('ПАНТОН',(100+R(1900))+' '+P(['C','U']));
+ add('ГОРОД',P(CITY)); add('СТРАНА',P(CTR)); add('БРАЙЛЬ',String.fromCodePoint(0x2800+R(64)));
+ add('ОБУВЬ',16+R(35)); add('ПОЯС',R(27)-12); add('ЗОДИАК',P(ZOD)); add('ЛУНА',P(MOON)); add('ДЕНЬ',P(DAY));
+
+ const raw=rawCore+' | '+B.map(b=>b[0]+': '+b[1]).join(' | ');
+ lastRaw=raw;
+
+ const g=document.getElementById('grid'); g.textContent='';
+ [...C,...B].forEach((f,i)=>{
+   const d=document.createElement('div'); d.className='c'; d.style.setProperty('--cc',CC[i%CC.length]);
+   const k=document.createElement('div'); k.className='k'; k.textContent=f[0];
+   const v=document.createElement('div'); v.className='v'; v.textContent=f[1];
+   d.append(k,v); g.append(d);
+ });
+ document.getElementById('raw').textContent=raw;
+ document.getElementById('meta').textContent=
+   'адрес: 0x'+hex(64)+' · полей: '+(C.length+B.length)+' · знаков: '+raw.length+
+   ' · флаги: '+bits+'→'+yN+', '+pct+'%→'+yT;
+}
+document.getElementById('go').onclick=generate;
+document.getElementById('cp').onclick=()=>navigator.clipboard.writeText(lastRaw);
+document.getElementById('dl').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([lastRaw],{type:'text/plain;charset=utf-8'}));
+ a.download='leviafan.txt'; a.click(); URL.revokeObjectURL(a.href);
+};
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();generate()}});
+generate();
+</script>
+</body>
+</html>
